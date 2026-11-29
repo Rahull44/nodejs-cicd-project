@@ -1,26 +1,22 @@
-```groovy
-pipeline {
+<WritingBlock id="73519" variant="document">pipeline {
     agent any
 
     environment {
-        APP_NAME   = 'nodejs-cicd-app'
+        APP_NAME = 'nodejs-cicd-app'
         IMAGE_NAME = 'nodejs-cicd-app'
         NODE_IMAGE = 'node:22-alpine'
     }
 
     stages {
-
         stage('Checkout') {
             steps {
-                echo 'Checking out source code from GitHub'
+                echo 'Checking out source code'
                 checkout scm
             }
         }
 
         stage('Install Dependencies') {
             steps {
-                echo 'Installing Node.js dependencies'
-
                 sh '''
                     docker run --rm \
                       -v "$WORKSPACE:/app" \
@@ -33,8 +29,6 @@ pipeline {
 
         stage('Test') {
             steps {
-                echo 'Running application tests'
-
                 sh '''
                     docker run --rm \
                       -v "$WORKSPACE:/app" \
@@ -47,8 +41,6 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                echo 'Building Docker image'
-
                 sh '''
                     docker build \
                       -t ${IMAGE_NAME}:${BUILD_NUMBER} \
@@ -59,8 +51,6 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                echo 'Deploying application on EC2'
-
                 sh '''
                     docker rm -f ${APP_NAME} || true
 
@@ -75,8 +65,6 @@ pipeline {
 
         stage('Verify Deployment') {
             steps {
-                echo 'Checking application health'
-
                 sh '''
                     sleep 3
                     docker ps --filter "name=${APP_NAME}"
@@ -92,12 +80,18 @@ pipeline {
         }
 
         failure {
-            echo 'CI/CD pipeline failed. Check the stage logs.'
+            echo 'CI/CD pipeline failed!'
         }
 
         always {
             echo 'Pipeline execution finished.'
         }
     }
-}
-```
+}</WritingBlock>
+
+### Step 2: Commit the change
+
+Commit message:
+
+```text
+Fixed Jenkinsfile syntax
