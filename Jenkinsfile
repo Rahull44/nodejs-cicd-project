@@ -17,10 +17,14 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                sh 'node --version'
-                sh 'npm --version'
-                sh 'npm install'
-            }
+                sh '''
+                   docker run --rm \
+                     -v "$WORKSPACE:/app" \
+                     -w /app \
+                     node:22-alpine \
+                     sh -c "npm install && npm test"
+                '''
+              }
         }
 
         stage('Test') {
