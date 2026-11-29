@@ -1,47 +1,66 @@
-
+```groovy
 pipeline {
     agent any
 
     environment {
-        APP_NAME = 'nodejs-cicd-app'
+        APP_NAME   = 'nodejs-cicd-app'
         IMAGE_NAME = 'nodejs-cicd-app'
+        NODE_IMAGE = 'node:22-alpine'
     }
 
     stages {
 
         stage('Checkout') {
             steps {
-                echo 'Source code checked out from GitHub'
+                echo 'Checking out source code from GitHub'
+                checkout scm
             }
         }
 
         stage('Install Dependencies') {
             steps {
+                echo 'Installing Node.js dependencies'
+
                 sh '''
-                   docker run --rm \
-                     -v "$WORKSPACE:/app" \
-                     -w /app \
-                     node:22-alpine \
-                     sh -c "npm install && npm test"
+                    docker run --rm \
+                      -v "$WORKSPACE:/app" \
+                      -w /app \
+                      ${NODE_IMAGE} \
+                      npm install
                 '''
-              }
+            }
         }
 
         stage('Test') {
             steps {
                 echo 'Running application tests'
-                sh 'npm test'
+
+                sh '''
+                    docker run --rm \
+                      -v "$WORKSPACE:/app" \
+                      -w /app \
+                      ${NODE_IMAGE} \
+                      npm test
+                '''
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                sh 'docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} .'
+                echo 'Building Docker image'
+
+                sh '''
+                    docker build \
+                      -t ${IMAGE_NAME}:${BUILD_NUMBER} \
+                      -t ${IMAGE_NAME}:latest .
+                '''
             }
         }
 
         stage('Deploy') {
             steps {
+                echo 'Deploying application on EC2'
+
                 sh '''
                     docker rm -f ${APP_NAME} || true
 
@@ -54,6 +73,17 @@ pipeline {
             }
         }
 
+        stage('Verify Deployment') {
+            steps {
+                echo 'Checking application health'
+
+                sh '''
+                    sleep 3
+                    docker ps --filter "name=${APP_NAME}"
+                    curl --fail http://localhost:3000/
+                '''
+            }
+        }
     }
 
     post {
@@ -62,8 +92,12 @@ pipeline {
         }
 
         failure {
-            echo 'CI/CD pipeline failed!'
+            echo 'CI/CD pipeline failed. Check the stage logs.'
+        }
+
+        always {
+            echo 'Pipeline execution finished.'
         }
     }
 }
-
+```
