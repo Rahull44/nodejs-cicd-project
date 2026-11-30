@@ -8,7 +8,7 @@ const server = http.createServer((req, res) => {
 
     res.end(JSON.stringify({
         message: 'Hello! Welcome to our CI/CD project.',
-        version: '2.0',
+        version: '3.0',
         status: 'Running successfully'
     }));
 });
